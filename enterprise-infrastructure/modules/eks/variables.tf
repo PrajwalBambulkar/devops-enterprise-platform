@@ -1,0 +1,59 @@
+variable "name" {
+  type = string
+}
+variable "kubernetes_version" {
+  type    = string
+  default = "1.36"
+}
+variable "private_subnet_ids" {
+  type = list(string)
+}
+variable "public_subnet_ids" {
+  type = list(string)
+}
+variable "node_instance_types" {
+  type    = list(string)
+  default = ["t3.large"]
+}
+variable "node_desired_size" {
+  type    = number
+  default = 2
+}
+variable "node_min_size" {
+  type    = number
+  default = 2
+}
+variable "node_max_size" {
+  type    = number
+  default = 4
+}
+variable "node_disk_size" {
+  type    = number
+  default = 50
+}
+variable "endpoint_public_access" {
+  type    = bool
+  default = true
+}
+variable "endpoint_private_access" {
+  type    = bool
+  default = true
+}
+variable "public_access_cidrs" {
+  type    = list(string)
+  default = ["0.0.0.0/0"]
+}
+variable "cluster_log_types" {
+  type    = list(string)
+  default = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+}
+variable "tags" {
+  type    = map(string)
+  default = {}
+}
+
+
+variable "terraform_apply_role_arn" {
+  description = "GitHub Actions Terraform apply role granted EKS cluster-admin access for lifecycle automation."
+  type        = string
+}

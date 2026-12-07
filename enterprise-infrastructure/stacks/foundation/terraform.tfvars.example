@@ -1,0 +1,52 @@
+aws_region  = "us-east-1"
+project_name = "railshack"
+environment  = "primary"
+
+vpc_cidr = "10.20.0.0/16"
+
+availability_zones = [
+  "us-east-1a",
+  "us-east-1b"
+]
+
+public_subnet_cidrs = [
+  "10.20.1.0/24",
+  "10.20.2.0/24"
+]
+
+private_subnet_cidrs = [
+  "10.20.11.0/24",
+  "10.20.12.0/24"
+]
+
+data_subnet_cidrs = [
+  "10.20.21.0/24",
+  "10.20.22.0/24"
+]
+
+# NAT Gateway has ongoing AWS charges.
+# Keep false until the egress and cost design is finalized.
+enable_nat_gateway = true
+single_nat_gateway = true
+
+# Replace these placeholders with your actual GitHub repository details.
+github_owner      = "YOUR_GITHUB_USERNAME_OR_ORG"
+github_repository = "enterprise-infrastructure"
+
+github_plan_branches = ["main"]
+github_apply_environment = "aws-production"
+
+# Keep null until the exact AWS permissions are reviewed.
+terraform_apply_policy_json = null
+
+# EKS settings. Replace 0.0.0.0/0 with your public IP address in CIDR /32 form.
+eks_kubernetes_version  = "1.36"
+eks_node_instance_types = ["t3.large"]
+eks_node_desired_size   = 2
+eks_node_min_size       = 2
+eks_node_max_size       = 4
+eks_node_disk_size      = 50
+eks_public_access_cidrs = ["0.0.0.0/0"]
+
+# Set false only through the guarded weekend lifecycle workflow.
+enable_eks = true

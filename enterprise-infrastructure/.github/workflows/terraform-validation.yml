@@ -1,0 +1,83 @@
+name: Terraform Validation
+
+on:
+  pull_request:
+    paths:
+      - "bootstrap/**"
+      - "stacks/**"
+      - "modules/**"
+      - "charts/**"
+      - "lifecycle/**"
+      - "gitops/**"
+      - ".github/workflows/terraform-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "bootstrap/**"
+      - "stacks/**"
+      - "modules/**"
+      - "charts/**"
+      - "lifecycle/**"
+      - "gitops/**"
+      - ".github/workflows/terraform-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Terraform Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Terraform Format Check
+        run: terraform fmt -recursive
+
+  validate:
+    name: Validate Terraform configuration
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stack:
+          - bootstrap/state-backend
+          - stacks/foundation
+          - stacks/workloads
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Terraform Initialize (without remote backend)
+        working-directory: ${{ matrix.stack }}
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform Validate
+        working-directory: ${{ matrix.stack }}
+        run: terraform validate
+
+  chart-and-script-validation:
+    name: Helm chart and lifecycle script validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint local Helm charts
+        run: |
+          helm lint charts/postgresql
+          helm lint charts/redis
+          helm lint charts/kyverno-policies
+      - name: Check lifecycle shell syntax
+        run: bash -n lifecycle/scripts/*.sh

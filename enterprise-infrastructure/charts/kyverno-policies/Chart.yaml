@@ -1,0 +1,6 @@
+apiVersion: v2
+name: railshack-kyverno-policies
+description: Initial audit-mode security policies for RailShack workloads
+type: application
+version: 1.0.0
+appVersion: "1.0"

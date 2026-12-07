@@ -1,0 +1,51 @@
+.run/
+node_modules/
+*.class
+
+# Interactive architecture page is kept private (only the static PNGs are published)
+docs/architecture/*.html
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+kubeconfig
+kubeconfig-*
+
+# Terraform local files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Runtime and build artifacts
+.run/
+*.log
+logs/
+coverage/
+dist/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.coverage
+
+# Local OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

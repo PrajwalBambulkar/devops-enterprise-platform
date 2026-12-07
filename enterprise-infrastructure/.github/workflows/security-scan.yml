@@ -1,0 +1,22 @@
+name: Infrastructure Security Scan
+on:
+  pull_request:
+    paths: ["**/*.tf", "**/*.yaml", "**/*.yml", "**/*.sh", ".github/workflows/**"]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  trivy-config-and-filesystem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem and misconfiguration scan
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true

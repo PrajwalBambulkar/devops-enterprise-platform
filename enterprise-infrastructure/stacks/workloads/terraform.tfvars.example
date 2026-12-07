@@ -1,0 +1,13 @@
+aws_region               = "us-east-1"
+environment               = "primary"
+eks_cluster_name          = "railshack-primary-eks"
+postgres_password         = "REPLACE_WITH_STRONG_SECRET"
+
+grafana_admin_password    = "REPLACE_WITH_STRONG_SECRET"
+postgres_storage_size     = "20Gi"
+postgres_storage_class    = "gp3-retain"
+postgres_ebs_volume_id    = ""
+postgres_ebs_volume_az    = ""
+alb_controller_role_arn   = "REPLACE_WITH_FOUNDATION_OUTPUT"
+enable_security_stack     = true
+enable_monitoring          = true

@@ -1,0 +1,87 @@
+# ===================================
+# BACKUP DIRECTORIES
+# ===================================
+
+enterprise-infrastructure-backup-*/
+enterprise-infrastructure-before-*/
+
+# ===================================
+# TERRAFORM
+# ===================================
+
+**/.terraform/
+
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfplan.*
+crash.log
+crash.*.log
+
+# Ignore actual variable files
+*.tfvars
+
+# Keep example variable files
+!*.tfvars.example
+
+# ===================================
+# SECRETS AND CREDENTIALS
+# ===================================
+
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+
+kubeconfig
+kubeconfig.*
+**/kubeconfig
+
+# ===================================
+# NODE AND APPLICATION
+# ===================================
+
+node_modules/
+dist/
+build/
+coverage/
+.npm/
+
+# ===================================
+# PYTHON
+# ===================================
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ===================================
+# LOGS
+# ===================================
+
+*.log
+
+# ===================================
+# IDE
+# ===================================
+
+.vscode/
+.idea/
+
+# ===================================
+# OS
+# ===================================
+
+.DS_Store
+Thumbs.db

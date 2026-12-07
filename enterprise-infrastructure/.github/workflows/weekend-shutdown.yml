@@ -1,0 +1,86 @@
+name: RailShack Weekend Shutdown
+on:
+  schedule:
+    - cron: "30 18 * * 5" # Saturday 00:00 Asia/Kolkata
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type DELETE_EKS to confirm destructive weekend teardown
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: railshack-weekend-lifecycle
+  cancel-in-progress: false
+jobs:
+  shutdown:
+    if: (github.event_name == 'schedule' && vars.ENABLE_WEEKEND_LIFECYCLE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'DELETE_EKS')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: aws-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - uses: azure/setup-kubectl@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: RailShackWeekendShutdown
+      - name: Validate required configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for v in TF_STATE_BUCKET AWS_REGION; do [[ -n "${!v:-}" ]] || { echo "Missing $v"; exit 1; }; done
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+      - name: Initialize foundation state and connect to EKS
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          terraform -chdir=stacks/foundation init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=railshack/foundation/terraform.tfstate" -backend-config="region=${AWS_REGION}" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          CLUSTER="$(terraform -chdir=stacks/foundation output -raw eks_cluster_name)"
+          echo "POSTGRES_BACKUP_BUCKET=$(terraform -chdir=stacks/foundation output -raw postgres_backup_bucket_name)" >> "$GITHUB_ENV"
+          aws eks update-kubeconfig --name "$CLUSTER" --region "$AWS_REGION"
+          kubectl get nodes
+          echo "ALB_CONTROLLER_ROLE_ARN=$(terraform -chdir=stacks/foundation output -raw alb_controller_role_arn)" >> "$GITHUB_ENV"
+          echo "EKS_CLUSTER_NAME=$CLUSTER" >> "$GITHUB_ENV"
+      - name: Remove controller-managed AWS load balancers safely
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: bash lifecycle/scripts/cleanup-cluster-loadbalancers.sh
+      - name: Create logical PostgreSQL backup
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: bash lifecycle/scripts/backup-postgres.sh
+      - name: Capture retained EBS volume and create snapshot
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: bash lifecycle/scripts/capture-ebs-volume.sh
+      - name: Destroy Kubernetes workloads but retain PostgreSQL PVC data
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          TF_VAR_postgres_password: ${{ secrets.POSTGRES_PASSWORD }}
+          TF_VAR_redis_password: ${{ secrets.REDIS_PASSWORD }}
+          TF_VAR_grafana_admin_password: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          terraform -chdir=stacks/workloads init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=railshack/workloads/terraform.tfstate" -backend-config="region=${AWS_REGION}" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          export TF_VAR_eks_cluster_name="$EKS_CLUSTER_NAME"
+          export TF_VAR_alb_controller_role_arn="$ALB_CONTROLLER_ROLE_ARN"
+          terraform -chdir=stacks/workloads destroy -auto-approve -input=false
+      - name: Delete EKS cluster resources while preserving VPC and backup bucket
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          terraform -chdir=stacks/foundation apply -auto-approve -input=false -var='enable_eks=false'
+          test "$(terraform -chdir=stacks/foundation output -raw eks_enabled)" = "false"
+      - name: Summary
+        run: echo "EKS cluster deleted. VPC, Terraform state, S3 PostgreSQL backups, EBS volume and completed snapshot are retained."

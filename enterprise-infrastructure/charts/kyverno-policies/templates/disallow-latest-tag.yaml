@@ -1,0 +1,23 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: railshack-disallow-latest-tag
+spec:
+  validationFailureAction: Audit
+  background: true
+  rules:
+    - name: require-versioned-image-tags
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+      validate:
+        message: "Do not deploy images with the latest tag."
+        foreach:
+          - list: "request.object.spec.containers"
+            deny:
+              conditions:
+                any:
+                  - key: '{{ "{{" }} element.image {{ "}}" }}'
+                    operator: EndsWith
+                    value: ":latest"

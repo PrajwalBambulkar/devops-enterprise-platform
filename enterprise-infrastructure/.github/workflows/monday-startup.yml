@@ -1,0 +1,80 @@
+name: RailShack Monday Startup
+on:
+  schedule:
+    - cron: "30 2 * * 1" # Monday 08:00 Asia/Kolkata
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type START_EKS to confirm cluster creation
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: railshack-weekend-lifecycle
+  cancel-in-progress: false
+jobs:
+  startup:
+    if: (github.event_name == 'schedule' && vars.ENABLE_WEEKEND_LIFECYCLE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'START_EKS')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: aws-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - uses: azure/setup-kubectl@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: RailShackMondayStartup
+      - name: Recreate EKS cluster without touching VPC or backup bucket
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          terraform -chdir=stacks/foundation init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=railshack/foundation/terraform.tfstate" -backend-config="region=${AWS_REGION}" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform -chdir=stacks/foundation apply -auto-approve -input=false -var='enable_eks=true'
+          CLUSTER="$(terraform -chdir=stacks/foundation output -raw eks_cluster_name)"
+          echo "POSTGRES_BACKUP_BUCKET=$(terraform -chdir=stacks/foundation output -raw postgres_backup_bucket_name)" >> "$GITHUB_ENV"
+          aws eks wait cluster-active --name "$CLUSTER" --region "$AWS_REGION"
+          NODEGROUP="${CLUSTER}-system"
+          aws eks wait nodegroup-active --cluster-name "$CLUSTER" --nodegroup-name "$NODEGROUP" --region "$AWS_REGION"
+          aws eks update-kubeconfig --name "$CLUSTER" --region "$AWS_REGION"
+          kubectl get nodes
+          echo "ALB_CONTROLLER_ROLE_ARN=$(terraform -chdir=stacks/foundation output -raw alb_controller_role_arn)" >> "$GITHUB_ENV"
+          echo "EKS_CLUSTER_NAME=$CLUSTER" >> "$GITHUB_ENV"
+      - name: Recover retained EBS volume or recreate it from snapshot
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: bash lifecycle/scripts/ensure-ebs-volume.sh
+      - name: Reinstall workloads and statically rebind PostgreSQL EBS volume
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          TF_VAR_postgres_password: ${{ secrets.POSTGRES_PASSWORD }}
+          TF_VAR_redis_password: ${{ secrets.REDIS_PASSWORD }}
+          TF_VAR_grafana_admin_password: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          terraform -chdir=stacks/workloads init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=railshack/workloads/terraform.tfstate" -backend-config="region=${AWS_REGION}" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform -chdir=stacks/workloads apply -auto-approve -input=false \
+            -var="eks_cluster_name=${EKS_CLUSTER_NAME}" \
+            -var="postgres_ebs_volume_id=${POSTGRES_EBS_VOLUME_ID}" \
+            -var="postgres_ebs_volume_az=${POSTGRES_EBS_VOLUME_AZ}" \
+            -var="postgres_storage_size=${POSTGRES_STORAGE_SIZE}" \
+            -var="alb_controller_role_arn=${ALB_CONTROLLER_ROLE_ARN}"
+        # POSTGRES_EBS_VOLUME_* are written to GITHUB_ENV by ensure-ebs-volume.sh.
+      - name: Verify PostgreSQL is ready and data is visible
+        run: |
+          kubectl rollout status statefulset/postgresql -n data --timeout=900s
+          bash lifecycle/scripts/verify-postgres.sh
+      - name: Connect Argo CD to the separate GitOps repository
+        if: vars.GITOPS_REPO_URL != ''
+        env:
+          GITOPS_REPO_URL: ${{ vars.GITOPS_REPO_URL }}
+          GITOPS_REVISION: ${{ vars.GITOPS_REVISION || 'main' }}
+          GITOPS_SERVICES_PATH: ${{ vars.GITOPS_SERVICES_PATH || 'services/*' }}
+        run: bash lifecycle/scripts/apply-gitops-applicationset.sh
