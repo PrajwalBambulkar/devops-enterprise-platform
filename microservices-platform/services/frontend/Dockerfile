@@ -23,3 +23,5 @@ COPY services/frontend/ ./
 USER node
 EXPOSE 8080
 CMD ["node", "index.js"]
+
+# CI build verification
