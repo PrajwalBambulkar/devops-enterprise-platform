@@ -29,9 +29,11 @@ build_all = os.environ.get("BUILD_ALL", "false") == "true" or not base or set(ba
 changed = set()
 if not build_all:
     try:
+        repo_root = Path(__file__).resolve().parents[3]
         files = subprocess.check_output(
             ["git", "diff", "--name-only", base, "HEAD", "--", "microservices-platform/"],
-            text=True
+            text=True,
+            cwd=repo_root
         ).split()
         files = [f.removeprefix("microservices-platform/") for f in files]
     except subprocess.CalledProcessError:
