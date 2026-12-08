@@ -1,0 +1,40 @@
+global:
+  domain: argocd.example.com
+configs:
+  params:
+    server.insecure: false
+  cm:
+    timeout.reconciliation: 180s
+  rbac:
+    policy.default: role:readonly
+    policy.csv: 'p, role:developer, applications, get, default/railshack, allow
+
+      p, role:developer, applications, sync, default/railshack, allow
+
+      p, role:developer, logs, get, default/railshack, allow
+
+
+      p, role:admin, applications, *, */*, allow
+
+      p, role:admin, clusters, get, *, allow
+
+      p, role:admin, repositories, *, *, allow
+
+
+      g, railshack-developers, role:developer
+
+      g, railshack-admins, role:admin'
+server:
+  replicas: 2
+repoServer:
+  replicas: 2
+applicationSet:
+  replicaCount: 2
+controller:
+  replicas: 1
+redis-ha:
+  enabled: false
+dex:
+  enabled: false
+notifications:
+  enabled: true

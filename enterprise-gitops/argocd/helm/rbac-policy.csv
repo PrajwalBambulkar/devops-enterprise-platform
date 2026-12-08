@@ -1,0 +1,10 @@
+p, role:developer, applications, get, default/railshack, allow
+p, role:developer, applications, sync, default/railshack, allow
+p, role:developer, logs, get, default/railshack, allow
+
+p, role:admin, applications, *, */*, allow
+p, role:admin, clusters, get, *, allow
+p, role:admin, repositories, *, *, allow
+
+g, railshack-developers, role:developer
+g, railshack-admins, role:admin

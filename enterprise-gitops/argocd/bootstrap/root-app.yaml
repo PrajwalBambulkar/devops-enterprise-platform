@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: railshack-root
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
+    targetRevision: main
+    path: enterprise-gitops/argocd/applications
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
