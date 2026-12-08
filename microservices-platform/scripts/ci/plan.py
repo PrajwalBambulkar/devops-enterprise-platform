@@ -25,18 +25,24 @@ for s in services:
     by_lang.setdefault(s["lang"], []).append(s["name"])
 
 base = os.environ.get("BASE_SHA", "")
-build_all = os.environ.get("BUILD_ALL", "false") == "true" or not base or set(base) == {"0"}
+build_all = os.environ.get("BUILD_ALL", "false").lower() == "true" or not base or set(base) == {"0"}
 changed = set()
 if not build_all:
+    repo_root = Path(__file__).resolve().parents[3]
     try:
-        repo_root = Path(__file__).resolve().parents[3]
+        subprocess.run(
+            ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+            cwd=repo_root, check=True, capture_output=True
+        )
         files = subprocess.check_output(
             ["git", "diff", "--name-only", base, "HEAD", "--", "microservices-platform/"],
-            text=True,
-            cwd=repo_root
+            text=True, cwd=repo_root
         ).split()
         files = [f.removeprefix("microservices-platform/") for f in files]
+        print(f"BASE_SHA={base}")
+        print(f"Changed files: {files}")
     except subprocess.CalledProcessError:
+        print(f"Invalid or unavailable BASE_SHA={base}; rebuilding all services")
         files, build_all = [], True
     for f in files:
         parts = f.split("/")
