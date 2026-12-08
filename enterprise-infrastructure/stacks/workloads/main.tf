@@ -86,10 +86,17 @@ resource "helm_release" "argocd" {
   namespace        = "argocd"
   create_namespace = true
 
-  values = [yamlencode({
-    server  = { service = { type = "ClusterIP" } }
-    configs = { params = { "server.insecure" = true } }
-  })]
+  values = [
+    file("${path.module}/../../../enterprise-gitops/argocd/helm/values.yaml"),
+    yamlencode({
+      server = {
+        service = { type = "ClusterIP" }
+      }
+      configs = {
+        params = { "server.insecure" = true }
+      }
+    })
+  ]
 }
 
 resource "helm_release" "postgresql" {
@@ -129,7 +136,18 @@ resource "kubernetes_namespace_v1" "railshack" {
     }
   }
 }
+resource "kubernetes_secret_v1" "railshack_auth" {
+  metadata {
+    name      = "railshack-auth"
+    namespace = kubernetes_namespace.railshack.metadata[0].name
+  }
 
+  type = "Opaque"
+
+  data = {
+    AUTH_SECRET = var.auth_secret
+  }
+}
 # Copy PostgreSQL credentials into the application namespace.
 # Kubernetes Secrets cannot be referenced across namespaces.
 resource "kubernetes_secret_v1" "railshack_postgresql_auth" {

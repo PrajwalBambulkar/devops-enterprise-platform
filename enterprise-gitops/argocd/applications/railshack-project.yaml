@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: railshack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: '-1'
+spec:
+  description: RailShack microservices GitOps project
+  sourceRepos:
+  - https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
+  destinations:
+  - namespace: railshack
+    server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+  - group: storage.k8s.io
+    kind: StorageClass
+  namespaceResourceWhitelist:
+  - group: '*'
+    kind: '*'
+  orphanedResources:
+    warn: true

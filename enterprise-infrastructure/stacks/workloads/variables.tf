@@ -3,6 +3,17 @@ variable "aws_region" {
   default = "us-east-1"
 }
 
+variable "auth_secret" {
+  description = "Application authentication signing secret"
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(var.auth_secret) >= 32
+    error_message = "auth_secret must contain at least 32 characters."
+  }
+}
 variable "environment" {
   type    = string
   default = "primary"
@@ -61,11 +72,11 @@ variable "alb_controller_role_arn" {
 
 variable "enable_security_stack" {
   type    = bool
-  default = true
+  default = false
 }
 
 variable "enable_monitoring" {
   type    = bool
-  default = true
+  default = false
 }
 
