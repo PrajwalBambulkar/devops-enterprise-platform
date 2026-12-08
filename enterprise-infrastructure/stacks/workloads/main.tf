@@ -126,20 +126,18 @@ resource "helm_release" "postgresql" {
   ]
 }
 # Application namespace for RailShack microservices
+
+
 resource "kubernetes_namespace_v1" "railshack" {
   metadata {
     name = "railshack"
-
-    labels = {
-      app         = "railshack"
-      environment = var.environment
-    }
   }
 }
+
 resource "kubernetes_secret_v1" "railshack_auth" {
   metadata {
     name      = "railshack-auth"
-    namespace = kubernetes_namespace.railshack.metadata[0].name
+    namespace = kubernetes_namespace_v1.railshack.metadata[0].name
   }
 
   type = "Opaque"

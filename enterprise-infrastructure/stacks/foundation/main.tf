@@ -26,9 +26,7 @@ module "github_actions_iam" {
 resource "aws_s3_bucket" "postgres_backups" {
   bucket        = "${var.project_name}-${var.environment}-postgres-backups-${data.aws_caller_identity.current.account_id}"
   force_destroy = false
-  lifecycle {
-    prevent_destroy = true
-  }
+  
 
   tags = {
     Name      = "${var.project_name}-${var.environment}-postgres-backups"

@@ -18,7 +18,7 @@ resource "aws_iam_role" "nodes" {
   tags               = var.tags
 }
 resource "aws_iam_role_policy_attachment" "node_policies" {
-  for_each   = toset(["AmazonEKSWorkerNodePolicy", "AmazonEKS_CNI_Policy", "AmazonSSMManagedInstanceCore"])
+  for_each   = toset(["AmazonEKSWorkerNodePolicy", "AmazonEKS_CNI_Policy", "AmazonSSMManagedInstanceCore", "AmazonEC2ContainerRegistryPullOnly"])
   role       = aws_iam_role.nodes.name
   policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/${each.value}"
 }
@@ -79,14 +79,14 @@ resource "aws_eks_addon" "addons" {
   cluster_name                = aws_eks_cluster.this.name
   addon_name                  = each.value
   resolve_conflicts_on_update = "PRESERVE"
-  depends_on                  = [aws_eks_node_group.system]
+
 }
 resource "aws_eks_addon" "ebs_csi" {
   cluster_name                = aws_eks_cluster.this.name
   addon_name                  = "aws-ebs-csi-driver"
   service_account_role_arn    = aws_iam_role.ebs_csi.arn
   resolve_conflicts_on_update = "PRESERVE"
-  depends_on                  = [aws_iam_role_policy_attachment.ebs_csi, aws_eks_node_group.system]
+  depends_on                  = [aws_iam_role_policy_attachment.ebs_csi]
 }
 resource "aws_ec2_tag" "private_cluster_discovery" {
   for_each = {

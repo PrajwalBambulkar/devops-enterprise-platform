@@ -110,7 +110,7 @@ variable "eks_kubernetes_version" {
 variable "eks_node_instance_types" {
   description = "EC2 instance types for the EKS managed node group."
   type        = list(string)
-  default     = ["t3.large"]
+  default     = ["c7i-flex.large"]
 }
 variable "eks_node_desired_size" {
   type    = number

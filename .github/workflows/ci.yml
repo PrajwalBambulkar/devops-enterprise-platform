@@ -23,7 +23,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 concurrency:
@@ -175,3 +175,47 @@ jobs:
           ignore-unfixed: true
           exit-code: "0"   # report only; set to "1" to fail the build on findings
 
+
+  update-gitops:
+    name: Update GitOps image tags
+    needs: [plan, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.changed != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install yq
+        run: |
+          sudo wget -qO /usr/local/bin/yq \
+            https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
+          sudo chmod +x /usr/local/bin/yq
+
+      - name: Update changed service image tags
+        env:
+          CHANGED_JSON: ${{ needs.plan.outputs.changed }}
+          IMAGE_TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          VALUES="enterprise-gitops/helm/microservices/railshack/values-eks.yaml"
+
+          echo "$CHANGED_JSON" | jq -r '.[]' | while IFS= read -r service; do
+            echo "Updating $service to $IMAGE_TAG"
+            SERVICE="$service" TAG="$IMAGE_TAG" \
+              yq -i '.services[strenv(SERVICE)].tag = strenv(TAG)' "$VALUES"
+          done
+
+      - name: Commit and push GitOps update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add enterprise-gitops/helm/microservices/railshack/values-eks.yaml
+
+          if git diff --cached --quiet; then
+            echo "No GitOps changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(gitops): update changed RailShack image tags"
+          git push origin HEAD:main

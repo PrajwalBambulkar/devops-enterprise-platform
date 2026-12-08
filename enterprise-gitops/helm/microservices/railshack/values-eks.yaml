@@ -11,7 +11,12 @@ defaults:
     enabled: true
     minAvailable: 1
 access:
-  mode: alb-ingress           # domain + HTTPS certificate come from CD (GitHub variables APP_DOMAIN, ACM_CERT_ARN)
+  mode: alb-ingress
+  alb:
+    scheme: internet-facing
+    targetType: ip
+    certificateArns: []
+           # domain + HTTPS certificate come from CD (GitHub variables APP_DOMAIN, ACM_CERT_ARN)
 
 # PostgreSQL gets an encrypted gp3 EBS volume through EKS Auto Mode's built-in EBS driver.
 postgres:
@@ -30,10 +35,10 @@ redis:
     address: railshack-redis.cache.svc.cluster.local:6379
 # Metrics: CD installs Prometheus + Grafana (cluster/monitoring-values.yaml) before the app.
 serviceMonitor:
-  enabled: true
+  enabled: false
 grafanaDashboard:
-  enabled: true
+  enabled: false
 prometheusRules:
-  enabled: true
+  enabled: false
 grafanaIngress:
-  enabled: true               # https://grafana.<our domain> on the same ALB (only when a domain is set)
+  enabled: false               # https://grafana.<our domain> on the same ALB (only when a domain is set)

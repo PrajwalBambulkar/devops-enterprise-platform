@@ -7,11 +7,11 @@ configs:
     timeout.reconciliation: 180s
   rbac:
     policy.default: role:readonly
-    policy.csv: 'p, role:developer, applications, get, default/railshack, allow
+    policy.csv: 'p, role:developer, applications, get, railshack/railshack, allow
 
-      p, role:developer, applications, sync, default/railshack, allow
+      p, role:developer, applications, sync, railshack/railshack, allow
 
-      p, role:developer, logs, get, default/railshack, allow
+      p, role:developer, logs, get, railshack/railshack, allow
 
 
       p, role:admin, applications, *, */*, allow

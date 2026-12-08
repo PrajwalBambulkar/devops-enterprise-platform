@@ -10,6 +10,8 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: railshack-postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     {{- include "railshack.labels" (dict "name" "postgres" "lang" "infra" "root" $) | nindent 4 }}
   annotations:
@@ -28,6 +30,8 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     {{- include "railshack.labels" (dict "name" "postgres" "lang" "infra" "root" $) | nindent 4 }}
 spec:
@@ -103,6 +107,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: postgres
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     {{- include "railshack.labels" (dict "name" "postgres" "lang" "infra" "root" $) | nindent 4 }}
 spec:

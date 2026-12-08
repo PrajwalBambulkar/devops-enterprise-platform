@@ -15,7 +15,13 @@ metadata:
   {{- end }}
 spec:
   {{- if eq $name "frontend" }}
-  type: {{ ternary "LoadBalancer" $.Values.frontend.service.type (eq $.Values.access.mode "loadbalancer") }}
+  {{- if eq $.Values.access.mode "loadbalancer" }}
+  type: LoadBalancer
+  {{- else if eq $.Values.access.mode "alb-ingress" }}
+  type: ClusterIP
+  {{- else }}
+  type: {{ $.Values.frontend.service.type }}
+  {{- end }}
   ports:
     - name: http
       port: {{ $.Values.frontend.service.port }}

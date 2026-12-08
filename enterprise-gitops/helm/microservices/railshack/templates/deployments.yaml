@@ -25,6 +25,7 @@ metadata:
   annotations:
     devopsshack.com/project: "RailShack - 50 Microservices Project by DevOps Shack"
     devopsshack.com/source: "https://github.com/jaiswaladi246/50-MicroServices-Project-By-DevOpsShack"
+    argocd.argoproj.io/sync-wave: "0"
   labels:
     {{- include "railshack.labels" (dict "name" $name "lang" $cfg.lang "root" $) | nindent 4 }}
 

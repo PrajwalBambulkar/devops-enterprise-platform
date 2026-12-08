@@ -11,6 +11,7 @@ metadata:
   labels:
     {{- include "railshack.labels" (dict "name" "postgres" "lang" "infra" "root" $) | nindent 4 }}
   annotations:
+    argocd.argoproj.io/sync-wave: "-2"
     helm.sh/resource-policy: keep
 provisioner: ebs.csi.eks.amazonaws.com
 volumeBindingMode: WaitForFirstConsumer
