@@ -146,7 +146,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./microservices-platform
-          file: services/${{ matrix.service }}/Dockerfile
+          file: ./microservices-platform/services/${{ matrix.service }}/Dockerfile
           # Multi-arch on main: amd64 for most nodes, arm64 for Graviton / Apple Silicon.
           # Pull requests build amd64 only, so the image can be loaded locally for the Trivy scan.
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
