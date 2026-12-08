@@ -1,3 +1,4 @@
+from pathlib import Path
 #!/usr/bin/env python3
 # RailShack · 50 Microservices Project by DevOps Shack
 # Copyright (c) 2026 DevOps Shack (Aditya Jaiswal) · https://devopsshack.com · https://www.youtube.com/@devopsshack
@@ -17,7 +18,7 @@ import json
 import os
 import subprocess
 
-services = json.load(open("services.json"))
+services = json.load(open(Path(__file__).resolve().parents[2] / "services.json"))
 names = [s["name"] for s in services]
 by_lang = {}
 for s in services:
@@ -28,7 +29,11 @@ build_all = os.environ.get("BUILD_ALL", "false") == "true" or not base or set(ba
 changed = set()
 if not build_all:
     try:
-        files = subprocess.check_output(["git", "diff", "--name-only", base, "HEAD"], text=True).split()
+        files = subprocess.check_output(
+            ["git", "diff", "--name-only", base, "HEAD", "--", "microservices-platform/"],
+            text=True
+        ).split()
+        files = [f.removeprefix("microservices-platform/") for f in files]
     except subprocess.CalledProcessError:
         files, build_all = [], True
     for f in files:
