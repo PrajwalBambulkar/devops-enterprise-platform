@@ -68,6 +68,7 @@ nodeExporter:
 # Centralized logging datasource
 additionalDataSources:
   - name: Loki
+    uid: loki
     type: loki
     access: proxy
     url: http://loki-gateway.loki.svc.cluster.local

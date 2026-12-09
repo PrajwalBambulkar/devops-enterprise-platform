@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-falco-runtime-security
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+  annotations:
+    grafana_folder: Security
+data:
+  falco-runtime-security.json: "{\n  \"uid\": \"falco-runtime-security\",\n  \"title\"\
+    : \"Falco Runtime Security\",\n  \"tags\": [\n    \"security\",\n    \"falco\"\
+    ,\n    \"runtime\"\n  ],\n  \"timezone\": \"browser\",\n  \"schemaVersion\": 39,\n\
+    \  \"refresh\": \"30s\",\n  \"time\": {\n    \"from\": \"now-6h\",\n    \"to\"\
+    : \"now\"\n  },\n  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"\
+    Runtime Events - Last 5 Minutes\",\n      \"type\": \"stat\",\n      \"datasource\"\
+    : {\n        \"type\": \"loki\",\n        \"uid\": \"loki\"\n      },\n      \"\
+    gridPos\": {\n        \"h\": 5,\n        \"w\": 6,\n        \"x\": 0,\n      \
+    \  \"y\": 0\n      },\n      \"targets\": [\n        {\n          \"refId\": \"\
+    A\",\n          \"expr\": \"sum(count_over_time({k8s_ns_name=\\\"railshack\\\"\
+    }[5m]))\",\n          \"queryType\": \"range\"\n        }\n      ]\n    },\n \
+    \   {\n      \"id\": 2,\n      \"title\": \"Events by Priority\",\n      \"type\"\
+    : \"timeseries\",\n      \"datasource\": {\n        \"type\": \"loki\",\n    \
+    \    \"uid\": \"loki\"\n      },\n      \"gridPos\": {\n        \"h\": 9,\n  \
+    \      \"w\": 18,\n        \"x\": 6,\n        \"y\": 0\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"sum by (priority)\
+    \ (count_over_time({k8s_ns_name=\\\"railshack\\\"}[5m]))\",\n          \"legendFormat\"\
+    : \"{{priority}}\",\n          \"queryType\": \"range\"\n        }\n      ]\n\
+    \    },\n    {\n      \"id\": 3,\n      \"title\": \"Falco Runtime Event Logs\"\
+    ,\n      \"type\": \"logs\",\n      \"datasource\": {\n        \"type\": \"loki\"\
+    ,\n        \"uid\": \"loki\"\n      },\n      \"gridPos\": {\n        \"h\": 12,\n\
+    \        \"w\": 24,\n        \"x\": 0,\n        \"y\": 9\n      },\n      \"targets\"\
+    : [\n        {\n          \"refId\": \"A\",\n          \"expr\": \"{k8s_ns_name=\\\
+    \"railshack\\\"} | json\",\n          \"queryType\": \"range\"\n        }\n  \
+    \    ],\n      \"options\": {\n        \"showTime\": true,\n        \"showLabels\"\
+    : true,\n        \"sortOrder\": \"Descending\",\n        \"wrapLogMessage\": true\n\
+    \      }\n    }\n  ]\n}"
