@@ -12,10 +12,9 @@ metadata:
   name: railshack-postgres
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
+    helm.sh/resource-policy: keep
   labels:
     {{- include "railshack.labels" (dict "name" "postgres" "lang" "infra" "root" $) | nindent 4 }}
-  annotations:
-    helm.sh/resource-policy: keep
 type: Opaque
 data:
   {{- if .Values.postgres.password }}
