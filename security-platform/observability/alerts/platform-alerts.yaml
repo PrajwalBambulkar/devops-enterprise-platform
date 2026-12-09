@@ -1,0 +1,68 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: enterprise-platform-alerts
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: enterprise-observability
+spec:
+  groups:
+    - name: kubernetes.workloads
+      rules:
+        - alert: KubernetesPodCrashLooping
+          expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[5m]) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Kubernetes pod is crash looping
+            description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is in CrashLoopBackOff."
+
+        - alert: KubernetesContainerRestarting
+          expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Container restart spike detected
+            description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} restarted repeatedly."
+
+    - name: kubernetes.nodes
+      rules:
+        - alert: KubernetesNodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Kubernetes node is not ready
+            description: "Node {{ $labels.node }} is not reporting Ready."
+
+        - alert: KubernetesNodeHighCPU
+          expr: (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) * 100 > 85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: High node CPU usage
+            description: "Node {{ $labels.instance }} CPU usage is above 85%."
+
+        - alert: KubernetesNodeHighMemory
+          expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: High node memory usage
+            description: "Node {{ $labels.instance }} memory usage is above 90%."
+
+    - name: kubernetes.storage
+      rules:
+        - alert: KubernetesPVCNearlyFull
+          expr: kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes * 100 < 15
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Persistent volume running low on space
+            description: "PVC {{ $labels.persistentvolumeclaim }} in {{ $labels.namespace }} has less than 15% free space."
