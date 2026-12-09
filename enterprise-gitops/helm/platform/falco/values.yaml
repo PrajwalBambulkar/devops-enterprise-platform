@@ -1,0 +1,44 @@
+driver:
+  kind: modern_ebpf
+
+tty: true
+
+collectors:
+  kubernetes:
+    enabled: true
+
+falco:
+  rules_files:
+    - /etc/falco/falco_rules.yaml
+    - /etc/falco/rules.d
+
+  json_output: true
+  json_include_output_property: true
+  json_include_tags_property: true
+
+  time_format_iso_8601: true
+
+  priority: notice
+
+  outputs:
+    rate: 1
+    max_burst: 1000
+
+  load_plugins: []
+
+controller:
+  kind: daemonset
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+falcosidekick:
+  enabled: true
+  replicaCount: 1
+  webui:
+    enabled: false
