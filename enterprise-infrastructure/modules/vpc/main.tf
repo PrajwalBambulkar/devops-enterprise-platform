@@ -58,8 +58,9 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name                     = "${var.name}-public-${each.key}"
-    "kubernetes.io/role/elb" = "1"
+    Name                                      = "${var.name}-public-${each.key}"
+    "kubernetes.io/role/elb"                  = "1"
+    "kubernetes.io/cluster/${var.name}-eks"   = "shared"
     Tier                     = "public"
   }
 }
@@ -74,8 +75,9 @@ resource "aws_subnet" "private" {
   map_public_ip_on_launch = false
 
   tags = {
-    Name                              = "${var.name}-private-${each.key}"
-    "kubernetes.io/role/internal-elb" = "1"
+    Name                                      = "${var.name}-private-${each.key}"
+    "kubernetes.io/role/internal-elb"         = "1"
+    "kubernetes.io/cluster/${var.name}-eks"   = "shared"
     Tier                              = "private"
   }
 }
