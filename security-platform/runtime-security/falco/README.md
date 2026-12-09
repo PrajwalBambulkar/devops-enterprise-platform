@@ -20,3 +20,14 @@ before they become active.
 - Review false positives.
 - Forward alerts to a centralized monitoring or incident-management system.
 - Do not treat detections as automatic remediation.
+
+## Custom rules integration
+
+Custom rules are maintained in:
+`security-platform/runtime-security/falco/helm-values.yaml`
+
+Argo CD loads this file as an additional Helm values source.
+The Falco chart creates the rules ConfigMap and mounts the file
+under `/etc/falco/rules.d`.
+
+The custom rules are intended for alert-only detection.

@@ -6,15 +6,6 @@ metadata:
 spec:
   project: default
 
-  source:
-    repoURL: https://falcosecurity.github.io/charts
-    chart: falco
-    targetRevision: "8.0.0"
-    helm:
-      releaseName: falco
-      valueFiles:
-        - $values/enterprise-gitops/helm/platform/falco/values.yaml
-
   sources:
     - repoURL: https://falcosecurity.github.io/charts
       chart: falco
@@ -23,10 +14,15 @@ spec:
         releaseName: falco
         valueFiles:
           - $values/enterprise-gitops/helm/platform/falco/values.yaml
+          - $rules/security-platform/runtime-security/falco/helm-values.yaml
 
     - repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
       targetRevision: main
       ref: values
+
+    - repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
+      targetRevision: main
+      ref: rules
 
   destination:
     server: https://kubernetes.default.svc
@@ -36,6 +32,7 @@ spec:
     automated:
       selfHeal: true
       prune: false
+
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
