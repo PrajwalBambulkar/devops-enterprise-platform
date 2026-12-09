@@ -1,0 +1,35 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-resource-limits
+  annotations:
+    policies.kyverno.io/title: Require Container Resource Limits
+    policies.kyverno.io/category: Resource Management
+    policies.kyverno.io/description: Require CPU and memory requests and limits.
+spec:
+  validationFailureAction: Audit
+  background: true
+
+  rules:
+    - name: check-container-resources
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: railshack
+
+      validate:
+        message: "Containers must define CPU and memory requests and limits."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  requests:
+                    cpu: "?*"
+                    memory: "?*"
+                  limits:
+                    cpu: "?*"
+                    memory: "?*"
