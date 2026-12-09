@@ -64,3 +64,12 @@ kubeStateMetrics:
 
 nodeExporter:
   enabled: true
+
+# Centralized logging datasource
+additionalDataSources:
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki-gateway.loki.svc.cluster.local
+    isDefault: false
+    editable: true
