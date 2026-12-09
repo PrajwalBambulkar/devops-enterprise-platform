@@ -1,0 +1,43 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict Container Image Registries
+    policies.kyverno.io/category: Supply Chain Security
+spec:
+  background: true
+  emitWarning: true
+
+  rules:
+    - name: validate-container-registries
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: railshack
+
+      validate:
+        failureAction: Audit
+        message: >-
+          Images must come from Docker Hub or Quay.io.
+          Unqualified Docker Hub image names are also permitted.
+        foreach:
+          - list: request.object.spec.containers[]
+            deny:
+              conditions:
+                any:
+                  - key: "{{ element.image }}"
+                    operator: NotMatches
+                    value: '^(docker\.io/|quay\.io/|[a-z0-9_-]+/|[a-z0-9_-]+(:[^/]+)?$).*'
+
+          - list: request.object.spec.initContainers[]
+            deny:
+              conditions:
+                any:
+                  - key: "{{ element.image }}"
+                    operator: NotMatches
+                    value: '^(docker\.io/|quay\.io/|[a-z0-9_-]+/|[a-z0-9_-]+(:[^/]+)?$).*'

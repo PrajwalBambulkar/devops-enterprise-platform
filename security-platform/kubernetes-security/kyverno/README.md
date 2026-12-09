@@ -26,3 +26,13 @@ through a separate Argo CD Application after Kyverno is installed.
 3. Fix application manifests.
 4. Expand policy coverage.
 5. Move approved policies to Enforce.
+
+## Additional supply-chain policy
+- restrict-image-registries.yaml
+
+## Registry baseline
+- Docker Hub (docker.io)
+- Quay.io (quay.io)
+- Unqualified Docker Hub image references
+
+All policies initially use Audit mode.

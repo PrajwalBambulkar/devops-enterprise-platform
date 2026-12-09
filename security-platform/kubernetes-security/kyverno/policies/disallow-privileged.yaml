@@ -5,13 +5,11 @@ metadata:
   annotations:
     policies.kyverno.io/title: Disallow Privileged Containers
     policies.kyverno.io/category: Pod Security
-    policies.kyverno.io/description: Require containers not to run in privileged mode.
 spec:
-  validationFailureAction: Audit
   background: true
-
+  emitWarning: true
   rules:
-    - name: check-privileged-containers
+    - name: check-containers
       match:
         any:
           - resources:
@@ -20,11 +18,15 @@ spec:
               namespaceSelector:
                 matchLabels:
                   kubernetes.io/metadata.name: railshack
-
       validate:
-        message: "Privileged containers are not allowed."
-        pattern:
-          spec:
-            containers:
-              - =(securityContext):
-                  =(privileged): false
+        failureAction: Audit
+        message: Privileged containers are not allowed.
+        foreach:
+          - list: request.object.spec.containers[]
+            pattern:
+              =(securityContext):
+                =(privileged): false
+          - list: request.object.spec.initContainers[]
+            pattern:
+              =(securityContext):
+                =(privileged): false

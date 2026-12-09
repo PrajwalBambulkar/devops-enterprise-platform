@@ -5,11 +5,9 @@ metadata:
   annotations:
     policies.kyverno.io/title: Require Non-Root Containers
     policies.kyverno.io/category: Pod Security
-    policies.kyverno.io/description: Require Pods to declare runAsNonRoot.
 spec:
-  validationFailureAction: Audit
   background: true
-
+  emitWarning: true
   rules:
     - name: check-run-as-non-root
       match:
@@ -20,10 +18,18 @@ spec:
               namespaceSelector:
                 matchLabels:
                   kubernetes.io/metadata.name: railshack
-
       validate:
-        message: "Pods must set spec.securityContext.runAsNonRoot to true."
-        pattern:
-          spec:
-            securityContext:
-              runAsNonRoot: true
+        failureAction: Audit
+        message: >-
+          Pods must run as non-root. Set runAsNonRoot: true at Pod level
+          and do not override it to false at container level.
+        anyPattern:
+          - spec:
+              securityContext:
+                runAsNonRoot: true
+              containers:
+                - =(securityContext):
+                    =(runAsNonRoot): true
+              =(initContainers):
+                - =(securityContext):
+                    =(runAsNonRoot): true
