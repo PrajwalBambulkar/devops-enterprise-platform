@@ -8,6 +8,13 @@
 {{- $lang := get $.Values.languageDefaults $cfg.lang | default dict }}
 {{- $res := $cfg.resources | default $lang.resources }}
 {{- $tag := $cfg.tag | default $.Values.image.tag }}
+{{- $digest := $cfg.digest | default "" }}
+{{- $imageName := printf "%s/%s/railshack-%s" $.Values.image.registry $.Values.image.repository $name }}
+{{- $imageRef := printf "%s:%s" $imageName $tag }}
+{{- if $digest }}
+{{- $imageRef = printf "%s@%s" $imageName $digest }}
+{{- end }}
+{{- $serviceVersion := $digest | default $tag }}
 
 {{- $postgres := $.Values.postgres | default dict }}
 {{- $pgConnection := $postgres.connection | default dict }}
@@ -86,7 +93,7 @@ spec:
 
       containers:
         - name: {{ $name }}
-          image: "{{ $.Values.image.registry }}/{{ $.Values.image.repository }}/railshack-{{ $name }}:{{ $tag }}"
+          image: {{ $imageRef | quote }}
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
 
           ports:
@@ -104,7 +111,7 @@ spec:
                   fieldPath: metadata.name
 
             - name: SERVICE_VERSION
-              value: {{ $tag | quote }}
+              value: {{ $serviceVersion | quote }}
 
             - name: WORK_FACTOR
               value: {{ $cfg.workFactor | quote }}
