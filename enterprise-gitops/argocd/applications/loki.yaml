@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: loki
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://grafana-community.github.io/helm-charts
+    chart: loki
+    targetRevision: "21.6.5"
+    helm:
+      releaseName: loki
+      valueFiles:
+        - $values/enterprise-gitops/helm/platform/loki/values.yaml
+
+  sources:
+    - repoURL: https://grafana-community.github.io/helm-charts
+      chart: loki
+      targetRevision: "21.6.5"
+      helm:
+        releaseName: loki
+        valueFiles:
+          - $values/enterprise-gitops/helm/platform/loki/values.yaml
+
+    - repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
+      targetRevision: main
+      ref: values
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: loki
+
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
