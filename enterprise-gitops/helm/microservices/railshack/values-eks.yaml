@@ -6,7 +6,7 @@ app:
   environment: production
   clusterName: aws-eks-mumbai
 defaults:
-  replicas: 2
+  replicas: 1
   pdb:
     enabled: true
     minAvailable: 1
