@@ -1,0 +1,28 @@
+# Trivy Operator - RailShack security scanning
+
+targetNamespaces: "railshack"
+
+vulnerabilityScannerEnabled: true
+configAuditScannerEnabled: true
+rbacAssessmentScannerEnabled: true
+infraAssessmentScannerEnabled: true
+clusterComplianceEnabled: true
+
+sbomGenerationEnabled: true
+exposedSecretScannerEnabled: true
+
+vulnerabilityScannerScanOnlyCurrentRevisions: true
+configAuditScannerScanOnlyCurrentRevisions: true
+
+scanJobsConcurrentLimit: 3
+scanJobTimeout: 10m
+scanJobTTL: 1h
+
+trivy:
+  severity: "HIGH,CRITICAL"
+  ignoreUnfixed: false
+  slow: true
+  timeout: "10m0s"
+
+operator:
+  replicas: 1
