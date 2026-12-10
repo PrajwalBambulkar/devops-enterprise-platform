@@ -191,13 +191,57 @@ resource "aws_route_table_association" "data" {
 }
 
 
-# CloudWatch VPC Flow Logs. Logs are retained for 30 days to control cost.
+# CloudWatch VPC Flow Logs encryption and retention.
 data "aws_region" "current" {}
 data "aws_caller_identity" "current" {}
 
+resource "aws_kms_key" "vpc_flow_logs" {
+  description             = "KMS key for VPC Flow Logs CloudWatch log group"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "EnableAccountIAMPermissions"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+        }
+        Action   = "kms:*"
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowCloudWatchLogsEncryption"
+        Effect = "Allow"
+        Principal = {
+          Service = "logs.${data.aws_region.current.name}.amazonaws.com"
+        }
+        Action = [
+          "kms:Encrypt*",
+          "kms:Decrypt*",
+          "kms:ReEncrypt*",
+          "kms:GenerateDataKey*",
+          "kms:Describe*"
+        ]
+        Resource = "*"
+        Condition = {
+          ArnEquals = {
+            "kms:EncryptionContext:aws:logs:arn" = "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/vpc/${var.name}/flow-logs"
+          }
+        }
+      }
+    ]
+  })
+
+  tags = { Name = "${var.name}-vpc-flow-logs-key" }
+}
+
 resource "aws_cloudwatch_log_group" "vpc_flow_logs" {
   name              = "/aws/vpc/${var.name}/flow-logs"
-  retention_in_days = 30
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.vpc_flow_logs.arn
   tags              = { Name = "${var.name}-vpc-flow-logs" }
 }
 
@@ -231,8 +275,13 @@ resource "aws_iam_role_policy" "vpc_flow_logs" {
       },
       {
         Effect   = "Allow"
-        Action   = ["logs:DescribeLogGroups", "logs:DescribeLogStreams"]
+        Action   = ["logs:DescribeLogGroups"]
         Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["logs:DescribeLogStreams"]
+        Resource = aws_cloudwatch_log_group.vpc_flow_logs.arn
       }
     ]
   })

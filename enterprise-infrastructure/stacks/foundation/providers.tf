@@ -10,3 +10,8 @@ provider "aws" {
     }
   }
 }
+
+provider "aws" {
+  alias  = "replica"
+  region = var.replication_region
+}

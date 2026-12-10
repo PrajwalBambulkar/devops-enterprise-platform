@@ -8,3 +8,11 @@ variable "project_name" {
   type        = string
   default     = "railshack"
 }
+
+variable "replication_region" {
+  description = "Disaster recovery region for Terraform state."
+  type        = string
+  default     = "us-west-2"
+}
+
+

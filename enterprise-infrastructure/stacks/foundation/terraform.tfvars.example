@@ -46,7 +46,7 @@ eks_node_desired_size   = 2
 eks_node_min_size       = 2
 eks_node_max_size       = 4
 eks_node_disk_size      = 50
-eks_public_access_cidrs = ["0.0.0.0/0"]
+eks_public_access_cidrs = ["203.0.113.10/32"]
 
 # Set false only through the guarded weekend lifecycle workflow.
 enable_eks = true

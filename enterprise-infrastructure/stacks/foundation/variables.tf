@@ -131,5 +131,11 @@ variable "eks_node_disk_size" {
 variable "eks_public_access_cidrs" {
   description = "CIDRs allowed to reach the public Kubernetes API endpoint. Restrict to your office/home public IP /32."
   type        = list(string)
-  default     = ["0.0.0.0/0"]
+  default     = ["49.248.148.242/32"]
+}
+
+variable "replication_region" {
+  description = "Disaster recovery region"
+  type        = string
+  default     = "us-west-2"
 }

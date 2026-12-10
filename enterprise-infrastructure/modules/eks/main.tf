@@ -23,6 +23,8 @@ resource "aws_iam_role_policy_attachment" "node_policies" {
   policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/${each.value}"
 }
 resource "aws_eks_cluster" "this" {
+  #checkov:skip=CKV_AWS_39:Public endpoint intentionally enabled for trusted kubectl access; restricted to an approved /32 CIDR.
+  #checkov:skip=CKV_AWS_339:Kubernetes 1.36 is supported by AWS EKS; Checkov 3.4.14 supported-version allowlist is outdated.
   name                          = var.name
   role_arn                      = aws_iam_role.cluster.arn
   version                       = var.kubernetes_version
