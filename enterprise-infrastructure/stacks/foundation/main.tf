@@ -172,6 +172,7 @@ resource "aws_s3_bucket_notification" "postgres_backups" {
 
 # PostgreSQL access logging destination
 resource "aws_s3_bucket" "postgres_access_logs" {
+  #checkov:skip=CKV_AWS_145:S3 server access log destination must use SSE-S3; AWS does not support SSE-KMS default encryption here.
   #checkov:skip=CKV_AWS_144:Dedicated access-log destination retained in primary region; DR replication is not required.
   #checkov:skip=CKV_AWS_18:Dedicated access-log destination; self-logging would create a recursive logging chain.
   bucket = "${var.project_name}-${var.environment}-postgres-access-logs-${data.aws_caller_identity.current.account_id}"
@@ -180,15 +181,11 @@ resource "aws_s3_bucket" "postgres_access_logs" {
 resource "aws_s3_bucket_ownership_controls" "postgres_access_logs" {
   bucket = aws_s3_bucket.postgres_access_logs.id
   rule {
-    object_ownership = "BucketOwnerPreferred"
+    object_ownership = "BucketOwnerEnforced"
   }
 }
 
-resource "aws_s3_bucket_acl" "postgres_access_logs" {
-  bucket     = aws_s3_bucket.postgres_access_logs.id
-  acl        = "log-delivery-write"
-  depends_on = [aws_s3_bucket_ownership_controls.postgres_access_logs]
-}
+
 
 resource "aws_s3_bucket_public_access_block" "postgres_access_logs" {
   bucket                  = aws_s3_bucket.postgres_access_logs.id
@@ -215,6 +212,15 @@ resource "aws_s3_bucket_lifecycle_configuration" "postgres_access_logs" {
     filter {}
     expiration {
       days = 90
+    }
+  }
+
+  rule {
+    id     = "abort-incomplete-multipart-uploads"
+    status = "Enabled"
+    filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
     }
   }
 }
@@ -363,6 +369,7 @@ resource "aws_s3_bucket_replication_configuration" "postgres_backups" {
 }
 
 resource "aws_s3_bucket" "postgres_dr_access_logs" {
+  #checkov:skip=CKV_AWS_145:S3 server access log destination must use SSE-S3; AWS does not support SSE-KMS default encryption here.
   #checkov:skip=CKV_AWS_144:Dedicated DR access-log destination; replication of the log destination is not required.
   #checkov:skip=CKV_AWS_18:Dedicated DR access-log destination; self-logging would create a recursive logging chain.
   provider = aws.replica
@@ -382,16 +389,11 @@ resource "aws_s3_bucket_ownership_controls" "postgres_dr_access_logs" {
   provider = aws.replica
   bucket   = aws_s3_bucket.postgres_dr_access_logs.id
   rule {
-    object_ownership = "BucketOwnerPreferred"
+    object_ownership = "BucketOwnerEnforced"
   }
 }
 
-resource "aws_s3_bucket_acl" "postgres_dr_access_logs" {
-  provider   = aws.replica
-  bucket     = aws_s3_bucket.postgres_dr_access_logs.id
-  acl        = "log-delivery-write"
-  depends_on = [aws_s3_bucket_ownership_controls.postgres_dr_access_logs]
-}
+
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "postgres_dr_access_logs" {
   provider = aws.replica
@@ -425,4 +427,97 @@ resource "aws_s3_bucket_notification" "postgres_dr_access_logs" {
   provider    = aws.replica
   bucket      = aws_s3_bucket.postgres_dr_access_logs.id
   eventbridge = true
+}
+
+resource "aws_s3_bucket_policy" "postgres_access_logs" {
+  bucket = aws_s3_bucket.postgres_access_logs.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid    = "AllowS3ServerAccessLogging"
+      Effect = "Allow"
+      Principal = {
+        Service = "logging.s3.amazonaws.com"
+      }
+      Action   = "s3:PutObject"
+      Resource = "${aws_s3_bucket.postgres_access_logs.arn}/*"
+      Condition = {
+        ArnLike = {
+          "aws:SourceArn" = aws_s3_bucket.postgres_backups.arn
+        }
+        StringEquals = {
+          "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_s3_bucket_policy" "postgres_dr_access_logs" {
+  bucket = aws_s3_bucket.postgres_dr_access_logs.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid    = "AllowS3ServerAccessLogging"
+      Effect = "Allow"
+      Principal = {
+        Service = "logging.s3.amazonaws.com"
+      }
+      Action   = "s3:PutObject"
+      Resource = "${aws_s3_bucket.postgres_dr_access_logs.arn}/*"
+      Condition = {
+        ArnLike = {
+          "aws:SourceArn" = aws_s3_bucket.postgres_backups_replica.arn
+        }
+        StringEquals = {
+          "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_s3_bucket_versioning" "postgres_access_logs" {
+  bucket = aws_s3_bucket.postgres_access_logs.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "postgres_dr_access_logs" {
+  provider = aws.replica
+  bucket   = aws_s3_bucket.postgres_dr_access_logs.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "postgres_backups_replica" {
+  provider = aws.replica
+  bucket   = aws_s3_bucket.postgres_backups_replica.id
+
+  rule {
+    id     = "abort-incomplete-multipart-uploads"
+    status = "Enabled"
+    filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "postgres_dr_access_logs" {
+  provider = aws.replica
+  bucket   = aws_s3_bucket.postgres_dr_access_logs.id
+
+  rule {
+    id     = "abort-incomplete-multipart-uploads"
+    status = "Enabled"
+    filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
 }
