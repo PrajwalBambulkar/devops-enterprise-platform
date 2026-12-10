@@ -41,7 +41,12 @@ variable "endpoint_private_access" {
 }
 variable "public_access_cidrs" {
   type    = list(string)
-  default = ["0.0.0.0/0"]
+  default = ["49.248.148.242/32"]
+
+  validation {
+    condition     = alltrue([for cidr in var.public_access_cidrs : cidr != "0.0.0.0/0"])
+    error_message = "EKS public API access must not allow 0.0.0.0/0. Configure trusted public CIDRs."
+  }
 }
 variable "cluster_log_types" {
   type    = list(string)
@@ -55,5 +60,10 @@ variable "tags" {
 
 variable "terraform_apply_role_arn" {
   description = "GitHub Actions Terraform apply role granted EKS cluster-admin access for lifecycle automation."
+  type        = string
+}
+
+variable "kms_key_arn" {
+  description = "Customer-managed KMS key ARN for EKS Kubernetes Secrets encryption."
   type        = string
 }

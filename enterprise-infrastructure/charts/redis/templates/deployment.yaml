@@ -17,11 +17,16 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
+      volumes:
+        - name: redis-data
+          emptyDir: {}
+        - name: redis-tmp
+          emptyDir: {}
       containers:
         - name: redis
           image: {{ .Values.image | quote }}
           imagePullPolicy: IfNotPresent
-          command: ["redis-server", "--appendonly", "no"]
+          command: ["redis-server", "--appendonly", "no", "--dir", "/data"]
 
           ports:
             - name: redis
@@ -33,7 +38,17 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+            - name: redis-tmp
+              mountPath: /tmp
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
             runAsUser: 999
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault

@@ -1,3 +1,22 @@
+
+# Customer-managed key for EKS secrets and PostgreSQL backup encryption.
+resource "aws_kms_key" "platform_data" {
+  description             = "RailShack platform data encryption"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+
+  tags = {
+    Project     = var.project_name
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_kms_alias" "platform_data" {
+  name          = "alias/${var.project_name}-${var.environment}-platform-data"
+  target_key_id = aws_kms_key.platform_data.key_id
+}
+
 data "aws_caller_identity" "current" {}
 
 module "vpc" {
@@ -26,7 +45,7 @@ module "github_actions_iam" {
 resource "aws_s3_bucket" "postgres_backups" {
   bucket        = "${var.project_name}-${var.environment}-postgres-backups-${data.aws_caller_identity.current.account_id}"
   force_destroy = false
-  
+
 
   tags = {
     Name      = "${var.project_name}-${var.environment}-postgres-backups"
@@ -44,7 +63,11 @@ resource "aws_s3_bucket_versioning" "postgres_backups" {
 resource "aws_s3_bucket_server_side_encryption_configuration" "postgres_backups" {
   bucket = aws_s3_bucket.postgres_backups.id
   rule {
-    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.platform_data.arn
+    }
+    bucket_key_enabled = true
   }
 }
 
@@ -111,6 +134,7 @@ module "eks" {
   node_min_size            = var.eks_node_min_size
   node_max_size            = var.eks_node_max_size
   node_disk_size           = var.eks_node_disk_size
+  kms_key_arn              = aws_kms_key.platform_data.arn
   public_access_cidrs      = var.eks_public_access_cidrs
   terraform_apply_role_arn = module.github_actions_iam.terraform_apply_role_arn
   tags = {

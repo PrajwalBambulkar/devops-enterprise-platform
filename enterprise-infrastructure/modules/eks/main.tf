@@ -28,6 +28,13 @@ resource "aws_eks_cluster" "this" {
   version                       = var.kubernetes_version
   bootstrap_self_managed_addons = false
   enabled_cluster_log_types     = var.cluster_log_types
+  encryption_config {
+    provider {
+      key_arn = var.kms_key_arn
+    }
+    resources = ["secrets"]
+  }
+
   vpc_config {
     subnet_ids              = concat(var.private_subnet_ids, var.public_subnet_ids)
     endpoint_private_access = var.endpoint_private_access

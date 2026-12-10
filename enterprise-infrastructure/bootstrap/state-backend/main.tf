@@ -1,3 +1,19 @@
+
+resource "aws_kms_key" "terraform_state" {
+  description             = "KMS key for RailShack Terraform state encryption"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+
+  tags = {
+    Name = "${var.project_name}-terraform-state-key"
+  }
+}
+
+resource "aws_kms_alias" "terraform_state" {
+  name          = "alias/${var.project_name}-terraform-state"
+  target_key_id = aws_kms_key.terraform_state.key_id
+}
+
 resource "random_id" "bucket_suffix" {
   byte_length = 4
 }
@@ -32,7 +48,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "terraform_state" 
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm      = "aws:kms"
+      kms_master_key_id  = aws_kms_key.terraform_state.arn
     }
 
   }

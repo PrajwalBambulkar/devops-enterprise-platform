@@ -1,0 +1,4 @@
+misconfiguration:
+  helm:
+    set-string:
+      - postgresPassword=trivy-only-not-a-secret

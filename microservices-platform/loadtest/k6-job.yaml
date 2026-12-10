@@ -22,10 +22,23 @@ spec:
         app.kubernetes.io/name: blackfriday-load
     spec:
       restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: k6
-          image: grafana/k6:latest
+          image: grafana/k6:0.55.0
           args: ["run", "--quiet", "/scripts/blackfriday.js"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: script, mountPath: /scripts, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
           env:
             - { name: BASE_URL, value: "http://frontend:8080" }
             - { name: PEAK_VUS, value: "400" }   # per pod → 4,000 virtual shoppers in total
@@ -34,7 +47,8 @@ spec:
             requests: { cpu: 500m, memory: 256Mi }
             limits: { memory: 1Gi }
           volumeMounts:
-            - { name: script, mountPath: /scripts }
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: script
           configMap: { name: k6-script }

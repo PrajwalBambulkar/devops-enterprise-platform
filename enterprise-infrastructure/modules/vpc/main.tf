@@ -55,13 +55,13 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.this.id
   cidr_block              = each.value.cidr
   availability_zone       = each.value.az
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false
 
   tags = {
-    Name                                      = "${var.name}-public-${each.key}"
-    "kubernetes.io/role/elb"                  = "1"
-    "kubernetes.io/cluster/${var.name}-eks"   = "shared"
-    Tier                     = "public"
+    Name                                    = "${var.name}-public-${each.key}"
+    "kubernetes.io/role/elb"                = "1"
+    "kubernetes.io/cluster/${var.name}-eks" = "shared"
+    Tier                                    = "public"
   }
 }
 
@@ -75,10 +75,10 @@ resource "aws_subnet" "private" {
   map_public_ip_on_launch = false
 
   tags = {
-    Name                                      = "${var.name}-private-${each.key}"
-    "kubernetes.io/role/internal-elb"         = "1"
-    "kubernetes.io/cluster/${var.name}-eks"   = "shared"
-    Tier                              = "private"
+    Name                                    = "${var.name}-private-${each.key}"
+    "kubernetes.io/role/internal-elb"       = "1"
+    "kubernetes.io/cluster/${var.name}-eks" = "shared"
+    Tier                                    = "private"
   }
 }
 
