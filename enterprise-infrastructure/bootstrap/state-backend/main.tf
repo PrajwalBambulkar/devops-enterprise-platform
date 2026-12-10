@@ -316,6 +316,11 @@ resource "aws_s3_bucket_replication_configuration" "terraform_state" {
   rule {
     id     = "terraform-state-cross-region"
     status = "Enabled"
+
+    delete_marker_replication {
+      status = "Disabled"
+    }
+
     filter {}
 
     destination {
@@ -420,7 +425,8 @@ resource "aws_s3_bucket_policy" "terraform_state_access_logs" {
 }
 
 resource "aws_s3_bucket_policy" "terraform_state_dr_access_logs" {
-  bucket = aws_s3_bucket.terraform_state_dr_access_logs.id
+  provider = aws.replica
+  bucket   = aws_s3_bucket.terraform_state_dr_access_logs.id
 
   policy = jsonencode({
     Version = "2012-10-17"

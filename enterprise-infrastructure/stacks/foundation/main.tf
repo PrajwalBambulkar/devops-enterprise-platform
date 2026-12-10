@@ -349,6 +349,10 @@ resource "aws_s3_bucket_replication_configuration" "postgres_backups" {
     id     = "postgres-cross-region-replication"
     status = "Enabled"
 
+    delete_marker_replication {
+      status = "Disabled"
+    }
+
     filter {
       prefix = "postgres/"
     }
@@ -455,7 +459,8 @@ resource "aws_s3_bucket_policy" "postgres_access_logs" {
 }
 
 resource "aws_s3_bucket_policy" "postgres_dr_access_logs" {
-  bucket = aws_s3_bucket.postgres_dr_access_logs.id
+  provider = aws.replica
+  bucket   = aws_s3_bucket.postgres_dr_access_logs.id
 
   policy = jsonencode({
     Version = "2012-10-17"

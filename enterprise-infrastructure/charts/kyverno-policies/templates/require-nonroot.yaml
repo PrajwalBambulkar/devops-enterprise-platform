@@ -1,24 +1,27 @@
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: railshack-require-nonroot
 spec:
-  validationFailureAction: Audit
-  background: true
-  rules:
-    - name: containers-must-run-as-nonroot
-      match:
-        any:
-          - resources:
-              kinds: [Pod]
-              namespaces: ["data", "cache", "railshack-*", "services-*"]
-      validate:
-        message: "Containers should set runAsNonRoot: true. This policy starts in Audit mode."
-        foreach:
-          - list: "request.object.spec.containers"
-            deny:
-              conditions:
-                any:
-                  - key: '{{ "{{" }} element.securityContext.runAsNonRoot || request.object.spec.securityContext.runAsNonRoot || false {{ "}}" }}'
-                    operator: Equals
-                    value: false
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: selected-namespaces
+      expression: >
+        object.metadata.namespace in ["data", "cache"] ||
+        object.metadata.namespace.startsWith("railshack-") ||
+        object.metadata.namespace.startsWith("services-")
+  validations:
+    - expression: >
+        object.spec.containers.all(container,
+          container.?securityContext.orValue({}).?runAsNonRoot.orValue(
+            object.spec.?securityContext.orValue({}).?runAsNonRoot.orValue(false)
+          ) == true
+        )
+      message: "Containers should set runAsNonRoot: true. This policy starts in Audit mode."

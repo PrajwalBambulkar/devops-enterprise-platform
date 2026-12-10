@@ -80,9 +80,7 @@ resource "helm_release" "aws_load_balancer_controller" {
 
 resource "helm_release" "argocd" {
   name             = "argocd"
-  repository       = "https://argoproj.github.io/argo-helm"
-  chart            = "argo-cd"
-  version          = "8.3.0"
+  chart            = "../../charts/vendor/argo-cd"
   namespace        = "argocd"
   create_namespace = true
 
@@ -201,14 +199,23 @@ resource "helm_release" "kyverno_policies" {
 resource "helm_release" "falco" {
   count            = var.enable_security_stack ? 1 : 0
   name             = "falco"
-  repository       = "https://falcosecurity.github.io/charts"
-  chart            = "falco"
-  version          = "4.8.1"
+  chart            = "../../charts/vendor/falco"
   namespace        = "falco"
   create_namespace = true
   wait             = true
   timeout          = 900
-  values           = [yamlencode({ tty = true })]
+
+  values = [
+    yamlencode({
+      tty = true
+      driver = {
+        kind = "modern_ebpf"
+        loader = {
+          enabled = false
+        }
+      }
+    })
+  ]
 }
 
 resource "helm_release" "trivy_operator" {
