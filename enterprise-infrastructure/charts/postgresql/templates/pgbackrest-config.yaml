@@ -1,0 +1,23 @@
+{{- if .Values.pgbackrest.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgbackrest-config
+data:
+  pgbackrest.conf: |
+    [global]
+    repo1-type=s3
+    repo1-s3-bucket={{ required "pgbackrest.bucket is required" .Values.pgbackrest.bucket }}
+    repo1-s3-region={{ required "pgbackrest.region is required" .Values.pgbackrest.region }}
+    repo1-s3-key-type=web-id
+    repo1-path={{ .Values.pgbackrest.path }}
+    repo1-retention-full={{ .Values.pgbackrest.retentionFull }}
+    repo1-retention-diff={{ .Values.pgbackrest.retentionDiff }}
+    archive-async=y
+    spool-path=/var/spool/pgbackrest
+    log-level-console=info
+    process-max=2
+
+    [{{ .Values.pgbackrest.stanza }}]
+    pg1-path=/var/lib/postgresql/data/pgdata
+{{- end }}

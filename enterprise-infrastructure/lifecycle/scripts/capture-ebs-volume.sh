@@ -25,5 +25,5 @@ echo "Waiting for EBS snapshot ${SNAPSHOT_ID}..."
 aws ec2 wait snapshot-completed --snapshot-ids "$SNAPSHOT_ID" --region "$AWS_REGION"
 BACKUP_URI="$(cat /tmp/railshack-latest-postgres-backup-uri)"
 jq -n    --arg volume_id "$VOLUME_ID"    --arg availability_zone "$AZ"    --arg storage_size "$STORAGE_SIZE"    --argjson size_gib "$SIZE_GIB"    --arg volume_type "$VOLUME_TYPE"    --arg snapshot_id "$SNAPSHOT_ID"    --arg backup_uri "$BACKUP_URI"    --arg captured_at "$(date -u +%FT%TZ)"    '{volume_id:$volume_id,availability_zone:$availability_zone,storage_size:$storage_size,size_gib:$size_gib,volume_type:$volume_type,snapshot_id:$snapshot_id,backup_uri:$backup_uri,captured_at:$captured_at}'    > /tmp/railshack-postgres-volume.json
-aws s3 cp /tmp/railshack-postgres-volume.json "s3://${POSTGRES_BACKUP_BUCKET}/lifecycle/postgres-volume.json" --region "$AWS_REGION" --sse AES256 --content-type application/json
+aws s3 cp /tmp/railshack-postgres-volume.json "s3://${POSTGRES_BACKUP_BUCKET}/lifecycle/postgres-volume.json" --region "$AWS_REGION" --content-type application/json
 echo "EBS metadata and completed snapshot saved to S3."

@@ -18,16 +18,27 @@ spec:
       labels:
         app.kubernetes.io/name: postgresql
     spec:
-      terminationGracePeriodSeconds: 60
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      terminationGracePeriodSeconds: 120
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
+        runAsGroup: 999
         fsGroup: 999
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: postgresql
-          image: postgres:16.6-alpine
-          imagePullPolicy: IfNotPresent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["docker-entrypoint.sh"]
+          args:
+            - postgres
+            - -c
+            - archive_mode=on
+            - -c
+            - archive_timeout=60s
+            - -c
+            - "archive_command=pgbackrest --stanza={{ .Values.pgbackrest.stanza }} archive-push %p"
           ports:
             - name: postgres
               containerPort: 5432
@@ -43,12 +54,14 @@ spec:
                   key: postgres-password
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
+            - name: PGBACKREST_CONFIG
+              value: /etc/pgbackrest/pgbackrest.conf
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:
             exec:
               command: ["sh", "-c", "pg_isready -U postgres"]
-            initialDelaySeconds: 10
+            initialDelaySeconds: 15
             periodSeconds: 10
           livenessProbe:
             exec:
@@ -72,12 +85,25 @@ spec:
               mountPath: /tmp
             - name: postgres-run
               mountPath: /var/run/postgresql
+            - name: pgbackrest-config
+              mountPath: /etc/pgbackrest
+              readOnly: true
+            - name: pgbackrest-spool
+              mountPath: /var/spool/pgbackrest
+            - name: pgbackrest-lock
+              mountPath: /var/run/pgbackrest
       volumes:
         - name: postgres-tmp
           emptyDir: {}
         - name: postgres-run
           emptyDir: {}
-
+        - name: pgbackrest-spool
+          emptyDir: {}
+        - name: pgbackrest-lock
+          emptyDir: {}
+        - name: pgbackrest-config
+          configMap:
+            name: pgbackrest-config
   volumeClaimTemplates:
     - metadata:
         name: postgresql-data

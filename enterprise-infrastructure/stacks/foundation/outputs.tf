@@ -60,3 +60,18 @@ output "eks_ebs_csi_role_arn" {
 output "alb_controller_role_arn" {
   value = try(module.eks[0].alb_controller_role_arn, null)
 }
+
+output "pgbackrest_role_arn" {
+  description = "PostgreSQL pgBackRest IRSA role ARN."
+  value       = try(module.eks[0].pgbackrest_role_arn, null)
+}
+
+output "postgres_backup_kms_key_arn" {
+  description = "Customer-managed KMS key used by the primary PostgreSQL backup bucket."
+  value       = aws_kms_key.platform_data.arn
+}
+
+output "postgres_backup_replica_bucket_name" {
+  description = "Cross-region replica bucket for all PostgreSQL backup objects."
+  value       = aws_s3_bucket.postgres_backups_replica.id
+}

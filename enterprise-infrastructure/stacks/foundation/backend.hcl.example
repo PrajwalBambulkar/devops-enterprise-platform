@@ -1,5 +1,6 @@
-bucket       = "REPLACE_WITH_TERRAFORM_STATE_BUCKET"
+bucket       = "REPLACE_WITH_state_bucket_name_output"
 key          = "railshack/foundation/terraform.tfstate"
 region       = "us-east-1"
 encrypt      = true
 use_lockfile = true
+kms_key_id    = "REPLACE_WITH_state_kms_key_arn_output"

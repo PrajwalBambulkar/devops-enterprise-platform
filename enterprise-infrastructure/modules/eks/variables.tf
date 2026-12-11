@@ -67,3 +67,13 @@ variable "kms_key_arn" {
   description = "Customer-managed KMS key ARN for EKS Kubernetes Secrets encryption."
   type        = string
 }
+
+variable "pgbackrest_bucket_name" {
+  description = "Existing durable S3 bucket used by PostgreSQL pgBackRest."
+  type        = string
+}
+variable "pgbackrest_kms_key_arn" {
+  description = "Optional KMS key ARN if the repository bucket uses SSE-KMS; empty for SSE-S3."
+  type        = string
+  default     = ""
+}

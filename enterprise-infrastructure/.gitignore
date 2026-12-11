@@ -26,4 +26,4 @@ override.tf.json
 **/*.tfplan
 **/terraform.tfvars
 **/backend.hcl
-/tmp/
+/tmp/backend.hcl

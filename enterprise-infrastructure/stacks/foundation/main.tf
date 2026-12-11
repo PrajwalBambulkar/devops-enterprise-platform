@@ -110,19 +110,24 @@ resource "aws_s3_bucket_lifecycle_configuration" "postgres_backups" {
     expiration {
       days = 365
     }
-    noncurrent_version_expiration {
-      noncurrent_days = 90
-    }
   }
 
   rule {
     id     = "abort-incomplete-multipart-uploads"
     status = "Enabled"
-
     filter {}
-
     abort_incomplete_multipart_upload {
       days_after_initiation = 7
+    }
+  }
+
+  # Keep historical object versions bounded across all backup prefixes.
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+    filter {}
+    noncurrent_version_expiration {
+      noncurrent_days = 90
     }
   }
 }
@@ -156,6 +161,8 @@ module "eks" {
   node_max_size            = var.eks_node_max_size
   node_disk_size           = var.eks_node_disk_size
   kms_key_arn              = aws_kms_key.platform_data.arn
+  pgbackrest_bucket_name   = aws_s3_bucket.postgres_backups.bucket
+  pgbackrest_kms_key_arn   = aws_kms_key.platform_data.arn
   public_access_cidrs      = var.eks_public_access_cidrs
   terraform_apply_role_arn = module.github_actions_iam.terraform_apply_role_arn
   tags = {
@@ -353,9 +360,8 @@ resource "aws_s3_bucket_replication_configuration" "postgres_backups" {
       status = "Disabled"
     }
 
-    filter {
-      prefix = "postgres/"
-    }
+    # Replicate pgBackRest (railshack/), logical dumps (postgres/), and lifecycle metadata.
+    filter {}
 
     destination {
       bucket = aws_s3_bucket.postgres_backups_replica.arn

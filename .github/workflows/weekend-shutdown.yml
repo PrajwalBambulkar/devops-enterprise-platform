@@ -1,0 +1,66 @@
+name: RailShack PITR Weekend Shutdown
+on:
+  schedule:
+    - cron: '30 18 * * 4' # Friday 00:00 IST (UTC Friday 18:30)
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type PITR_DESTROY to authorize disposable EKS/workloads teardown
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: railshack-pitr-lifecycle
+  cancel-in-progress: false
+jobs:
+  shutdown:
+    if: (github.event_name == 'schedule' && vars.ENABLE_PITR_LIFECYCLE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'PITR_DESTROY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: aws-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: '1.10.5'}
+      - uses: azure/setup-kubectl@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: RailShackPITRShutdown
+      - name: Initialize remote state and connect cluster
+        env: {TF_STATE_BUCKET: '${{ vars.TF_STATE_BUCKET }}', TF_STATE_KMS_KEY_ARN: '${{ vars.TF_STATE_KMS_KEY_ARN }}', AWS_REGION: '${{ vars.AWS_REGION }}'}
+        run: |
+          set -Eeuo pipefail
+          terraform -chdir=enterprise-infrastructure/stacks/foundation init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config='key=railshack/foundation/terraform.tfstate' -backend-config="region=$AWS_REGION" -backend-config='encrypt=true' -backend-config="kms_key_id=$TF_STATE_KMS_KEY_ARN" -backend-config='use_lockfile=true'
+          CLUSTER=$(terraform -chdir=enterprise-infrastructure/stacks/foundation output -raw eks_cluster_name)
+          aws eks update-kubeconfig --name "$CLUSTER" --region "$AWS_REGION"
+          echo "EKS_CLUSTER_NAME=$CLUSTER" >> "$GITHUB_ENV"
+          echo "POSTGRES_BACKUP_BUCKET=$(terraform -chdir=enterprise-infrastructure/stacks/foundation output -raw postgres_backup_bucket_name)" >> "$GITHUB_ENV"
+          echo "PGRESTORE_TEST_ROLE_ARN=$(terraform -chdir=enterprise-infrastructure/stacks/foundation output -raw pgbackrest_role_arn)" >> "$GITHUB_ENV"
+      - name: Verify backup configuration and run guarded destroy
+        working-directory: enterprise-infrastructure
+        env:
+          AWS_REGION: '${{ vars.AWS_REGION }}'
+          PGRESTORE_TEST_IMAGE: '${{ vars.PGRESTORE_TEST_IMAGE }}'
+          PITR_TARGET_TIME: '${{ vars.PITR_TARGET_TIME_UTC }}'
+          RESTORE_VALIDATION_SQL: '${{ vars.RESTORE_VALIDATION_SQL }}'
+          CONFIRM_QUIESCE: '${{ secrets.CONFIRM_QUIESCE }}'
+          CONFIRM_DESTROY: '${{ secrets.CONFIRM_DESTROY }}'
+          TF_VAR_postgres_password: '${{ secrets.POSTGRES_PASSWORD }}'
+          TF_VAR_auth_secret: '${{ secrets.AUTH_SECRET }}'
+          TF_VAR_grafana_admin_password: '${{ secrets.GRAFANA_ADMIN_PASSWORD }}'
+          TF_STATE_BUCKET: '${{ vars.TF_STATE_BUCKET }}'
+          TF_STATE_KMS_KEY_ARN: '${{ vars.TF_STATE_KMS_KEY_ARN }}'
+        run: |
+          set -Eeuo pipefail
+          terraform -chdir=stacks/workloads init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config='key=railshack/workloads/terraform.tfstate' -backend-config="region=$AWS_REGION" -backend-config='encrypt=true' -backend-config="kms_key_id=$TF_STATE_KMS_KEY_ARN" -backend-config='use_lockfile=true'
+          terraform -chdir=stacks/foundation init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config='key=railshack/foundation/terraform.tfstate' -backend-config="region=$AWS_REGION" -backend-config='encrypt=true' -backend-config="kms_key_id=$TF_STATE_KMS_KEY_ARN" -backend-config='use_lockfile=true'
+          export POSTGRES_POD=postgresql-0
+          export TF_VAR_eks_cluster_name="$EKS_CLUSTER_NAME"
+          export TF_VAR_alb_controller_role_arn="$(terraform -chdir=stacks/foundation output -raw alb_controller_role_arn)"
+          export TF_VAR_pgbackrest_role_arn="$PGRESTORE_TEST_ROLE_ARN"
+          export TF_VAR_pgbackrest_bucket_name="$POSTGRES_BACKUP_BUCKET"
+          bash lifecycle/scripts/safe-destroy.sh

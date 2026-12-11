@@ -1,0 +1,52 @@
+name: RailShack PITR Monday Startup
+on:
+  schedule:
+    - cron: '30 2 * * 1' # Monday 08:00 IST
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type PITR_REBUILD to authorize rebuild
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: railshack-pitr-lifecycle
+  cancel-in-progress: false
+jobs:
+  startup:
+    if: (github.event_name == 'schedule' && vars.ENABLE_PITR_LIFECYCLE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'PITR_REBUILD')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: aws-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: '1.10.5'}
+      - uses: azure/setup-kubectl@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: RailShackPITRStartup
+      - name: Rebuild infra and workload resources
+        working-directory: enterprise-infrastructure
+        env:
+          AWS_REGION: '${{ vars.AWS_REGION }}'
+          TF_STATE_BUCKET: '${{ vars.TF_STATE_BUCKET }}'
+          TF_STATE_KMS_KEY_ARN: '${{ vars.TF_STATE_KMS_KEY_ARN }}'
+          TF_VAR_postgres_password: '${{ secrets.POSTGRES_PASSWORD }}'
+          TF_VAR_auth_secret: '${{ secrets.AUTH_SECRET }}'
+          TF_VAR_grafana_admin_password: '${{ secrets.GRAFANA_ADMIN_PASSWORD }}'
+        run: bash lifecycle/scripts/rebuild-infrastructure.sh
+      - name: Run isolated PITR restore verification
+        working-directory: enterprise-infrastructure
+        env:
+          AWS_REGION: '${{ vars.AWS_REGION }}'
+          PGRESTORE_TEST_IMAGE: '${{ vars.PGRESTORE_TEST_IMAGE }}'
+          PITR_TARGET_TIME: '${{ vars.PITR_TARGET_TIME_UTC }}'
+          RESTORE_VALIDATION_SQL: '${{ vars.RESTORE_VALIDATION_SQL }}'
+        run: bash lifecycle/scripts/pitr-restore-test.sh
+      - name: Require application-level validation before traffic
+        run: echo 'Infrastructure is rebuilt and isolated PITR has passed. Enable app traffic only after application-specific validation.'

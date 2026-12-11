@@ -106,8 +106,11 @@ resource "helm_release" "postgresql" {
   wait             = true
 
   values = [yamlencode({
-    storageClass = var.postgres_storage_class
-    storageSize  = var.postgres_storage_size
+    storageClass   = var.postgres_storage_class
+    storageSize    = var.postgres_storage_size
+    image          = { repository = "prajwalbambulkar/railshack-postgres-pgbackrest", tag = "16.6", pullPolicy = "IfNotPresent" }
+    pgbackrest     = { enabled = true, stanza = "railshack", bucket = var.pgbackrest_bucket_name, region = var.aws_region, path = "/railshack", retentionFull = 2, retentionDiff = 7 }
+    serviceAccount = { name = "postgresql", roleArn = var.pgbackrest_role_arn }
     resources = {
       requests = { cpu = "250m", memory = "512Mi" }
       limits   = { cpu = "1", memory = "2Gi" }

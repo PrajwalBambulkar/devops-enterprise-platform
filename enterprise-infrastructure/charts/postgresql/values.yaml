@@ -1,5 +1,24 @@
 storageClass: gp3-retain
 storageSize: 20Gi
+
+image:
+  repository: prajwalbambulkar/railshack-postgres-pgbackrest
+  tag: "16.6"
+  pullPolicy: IfNotPresent
+
+pgbackrest:
+  enabled: true
+  stanza: railshack
+  bucket: ""
+  region: ""
+  path: /railshack
+  retentionFull: 2
+  retentionDiff: 7
+
+serviceAccount:
+  name: postgresql
+  roleArn: ""
+
 resources:
   requests:
     cpu: 250m

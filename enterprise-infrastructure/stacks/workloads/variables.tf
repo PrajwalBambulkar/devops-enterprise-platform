@@ -80,3 +80,22 @@ variable "enable_monitoring" {
   default = false
 }
 
+
+variable "pgbackrest_bucket_name" {
+  description = "Required Foundation output postgres_backup_bucket_name."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = length(trimspace(var.pgbackrest_bucket_name)) > 0
+    error_message = "Pass the Foundation postgres_backup_bucket_name output."
+  }
+}
+variable "pgbackrest_role_arn" {
+  description = "Required Foundation output pgbackrest_role_arn."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:role/.+", var.pgbackrest_role_arn))
+    error_message = "Pass the Foundation pgbackrest_role_arn output."
+  }
+}

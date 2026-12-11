@@ -11,5 +11,5 @@ PASSWORD="$(kubectl get secret postgresql-auth -n "$NAMESPACE" -o jsonpath='{.da
 if [[ -z "$PASSWORD" ]]; then echo "PostgreSQL password secret is empty" >&2; exit 1; fi
 KEY="postgres/daily/$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
 echo "Creating PostgreSQL logical backup: s3://${POSTGRES_BACKUP_BUCKET}/${KEY}"
-kubectl exec -n "$NAMESPACE" "$POD" -- env PGPASSWORD="$PASSWORD" pg_dumpall -U postgres --clean --if-exists    | gzip -1    | aws s3 cp - "s3://${POSTGRES_BACKUP_BUCKET}/${KEY}" --region "$AWS_REGION" --sse AES256 --content-type application/gzip
+kubectl exec -n "$NAMESPACE" "$POD" -- env PGPASSWORD="$PASSWORD" pg_dumpall -U postgres --clean --if-exists    | gzip -1    | aws s3 cp - "s3://${POSTGRES_BACKUP_BUCKET}/${KEY}" --region "$AWS_REGION" --content-type application/gzip
 echo "s3://${POSTGRES_BACKUP_BUCKET}/${KEY}" > /tmp/railshack-latest-postgres-backup-uri
