@@ -16,7 +16,7 @@ spec:
           - $values/enterprise-gitops/helm/platform/monitoring/values.yaml
 
     - repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
-      targetRevision: main
+      targetRevision: feature/railshack-pitr-lifecycle
       ref: values
 
   destination:
