@@ -31,7 +31,14 @@ singleBinary:
   replicas: 1
   persistence:
     enabled: true
+    storageClass: gp3-retain
     size: 20Gi
+
+chunksCache:
+  enabled: false
+
+resultsCache:
+  enabled: false
 
 backend:
   replicas: 0
@@ -59,6 +66,3 @@ bloomBuilder:
   replicas: 0
 bloomGateway:
   replicas: 0
-
-minio:
-  enabled: false

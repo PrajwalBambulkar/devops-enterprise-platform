@@ -84,11 +84,18 @@ resource "aws_iam_role_policy_attachment" "ebs_csi" {
   policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
 }
 resource "aws_eks_addon" "addons" {
-  for_each                    = toset(["vpc-cni", "coredns", "kube-proxy"])
-  cluster_name                = aws_eks_cluster.this.name
-  addon_name                  = each.value
-  resolve_conflicts_on_update = "PRESERVE"
+  for_each     = toset(["vpc-cni", "coredns", "kube-proxy"])
+  cluster_name = aws_eks_cluster.this.name
+  addon_name   = each.value
 
+  configuration_values = each.value == "vpc-cni" ? jsonencode({
+    env = {
+      ENABLE_PREFIX_DELEGATION = "true"
+      WARM_PREFIX_TARGET       = "1"
+    }
+  }) : null
+
+  resolve_conflicts_on_update = "OVERWRITE"
 }
 resource "aws_eks_addon" "ebs_csi" {
   cluster_name                = aws_eks_cluster.this.name
