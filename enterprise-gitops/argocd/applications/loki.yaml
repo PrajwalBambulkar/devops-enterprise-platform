@@ -32,6 +32,14 @@ spec:
     server: https://kubernetes.default.svc
     namespace: loki
 
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: loki
+      namespace: loki
+      jsonPointers:
+        - /spec/persistentVolumeClaimRetentionPolicy
+
   syncPolicy:
     automated:
       selfHeal: true
@@ -39,3 +47,4 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
