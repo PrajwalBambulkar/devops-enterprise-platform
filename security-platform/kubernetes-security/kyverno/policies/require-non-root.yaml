@@ -1,35 +1,33 @@
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: require-non-root
   annotations:
     policies.kyverno.io/title: Require Non-Root Containers
     policies.kyverno.io/category: Pod Security
 spec:
-  background: true
-  emitWarning: true
-  rules:
-    - name: check-run-as-non-root
-      match:
-        any:
-          - resources:
-              kinds:
-                - Pod
-              namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: railshack
-      validate:
-        failureAction: Audit
-        message: >-
-          Pods must run as non-root. Set runAsNonRoot: true at Pod level
-          and do not override it to false at container level.
-        anyPattern:
-          - spec:
-              securityContext:
-                runAsNonRoot: true
-              containers:
-                - =(securityContext):
-                    =(runAsNonRoot): true
-              =(initContainers):
-                - =(securityContext):
-                    =(runAsNonRoot): true
+  validationActions:
+    - Audit
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: railshack-namespace-only
+      expression: object.metadata.namespace == "railshack"
+  validations:
+    - expression: >-
+        has(object.spec.securityContext) &&
+        has(object.spec.securityContext.runAsNonRoot) &&
+        object.spec.securityContext.runAsNonRoot == true &&
+        (object.spec.containers + object.spec.?initContainers.orValue([]))
+        .all(c,
+          !has(c.securityContext) ||
+          !has(c.securityContext.runAsNonRoot) ||
+          c.securityContext.runAsNonRoot == true
+        )
+      message: >-
+        Pods must set runAsNonRoot: true at Pod level and must not
+        override it to false at container level.
