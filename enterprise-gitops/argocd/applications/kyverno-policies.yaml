@@ -11,7 +11,7 @@ spec:
 
   source:
     repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
-    targetRevision: main
+    targetRevision: feature/railshack-pitr-lifecycle
     path: security-platform/kubernetes-security/kyverno/policies
     directory:
       recurse: true

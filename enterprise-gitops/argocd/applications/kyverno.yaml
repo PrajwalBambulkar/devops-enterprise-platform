@@ -20,7 +20,7 @@ spec:
           - $values/enterprise-gitops/helm/platform/kyverno/values.yaml
 
     - repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
-      targetRevision: main
+      targetRevision: feature/railshack-pitr-lifecycle
       ref: values
 
   destination:

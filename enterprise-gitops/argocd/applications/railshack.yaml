@@ -10,7 +10,7 @@ spec:
 
   source:
     repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
-    targetRevision: main
+    targetRevision: feature/railshack-pitr-lifecycle
     path: enterprise-gitops/helm/microservices/railshack
     helm:
       valueFiles:

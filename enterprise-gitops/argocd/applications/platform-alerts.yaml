@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
-    targetRevision: main
+    targetRevision: feature/railshack-pitr-lifecycle
     path: security-platform/observability/alerts
     directory:
       recurse: true

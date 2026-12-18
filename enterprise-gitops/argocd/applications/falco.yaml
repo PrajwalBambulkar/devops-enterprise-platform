@@ -17,11 +17,11 @@ spec:
           - $rules/security-platform/runtime-security/falco/helm-values.yaml
 
     - repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
-      targetRevision: main
+      targetRevision: feature/railshack-pitr-lifecycle
       ref: values
 
     - repoURL: https://github.com/PrajwalBambulkar/devops-enterprise-platform.git
-      targetRevision: main
+      targetRevision: feature/railshack-pitr-lifecycle
       ref: rules
 
   destination:
