@@ -59,7 +59,7 @@ languageDefaults:
 #   none         → internal only; use kubectl port-forward
 access:
   mode: none
-  host: ""                    # our domain, e.g. railshack.prod-bat.site (empty = use the ALB's own address). CD sets it from the APP_DOMAIN variable
+  host: prajwal97.work.gd                    # our domain, e.g. railshack.prod-bat.site (empty = use the ALB's own address). CD sets it from the APP_DOMAIN variable
   alb:
     scheme: internet-facing
     certificateArns: []       # ACM certificate ARN(s) for HTTPS, same region as the cluster. CD sets it from the ACM_CERT_ARN variable
