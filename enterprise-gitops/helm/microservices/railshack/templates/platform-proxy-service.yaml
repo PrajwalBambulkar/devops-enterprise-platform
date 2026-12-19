@@ -1,0 +1,15 @@
+{{- if .Values.platformProxy.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-platform-proxy
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Release.Name }}-platform-proxy
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+{{- end }}

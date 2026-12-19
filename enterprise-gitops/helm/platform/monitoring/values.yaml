@@ -19,6 +19,10 @@ alertmanager:
               storage: 2Gi
 
 grafana:
+  grafana.ini:
+    server:
+      domain: grafana.prajwal97.work.gd
+      root_url: http://grafana.prajwal97.work.gd/
   enabled: true
   replicas: 1
   persistence:
@@ -34,6 +38,10 @@ grafana:
   sidecar:
     dashboards:
       enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
     datasources:
       enabled: true
 
@@ -78,11 +86,3 @@ additionalDataSources:
     editable: true
 
 # Discover dashboards managed through GitOps ConfigMaps
-grafana:
-  sidecar:
-    dashboards:
-      enabled: true
-      label: grafana_dashboard
-      labelValue: "1"
-      searchNamespace: ALL
-      folderAnnotation: grafana_folder

@@ -42,3 +42,15 @@ prometheusRules:
   enabled: false
 grafanaIngress:
   enabled: false               # https://grafana.<our domain> on the same ALB (only when a domain is set)
+
+# Shared existing ALB platform routes
+platformProxy:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: nginxinc/nginx-unprivileged
+    tag: "1.27-alpine"
+    pullPolicy: IfNotPresent
+  hosts:
+    - host: argocd.prajwal97.work.gd
+    - host: grafana.prajwal97.work.gd
