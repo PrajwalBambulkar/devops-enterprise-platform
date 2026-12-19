@@ -28,6 +28,9 @@ grafana:
   persistence:
     enabled: true
     type: pvc
+    storageClassName: gp3-retain
+    accessModes:
+      - ReadWriteOnce
     size: 5Gi
   admin:
     existingSecret: grafana-admin
