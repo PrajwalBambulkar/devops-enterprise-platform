@@ -39,6 +39,7 @@ spec:
       namespace: loki
       jsonPointers:
         - /spec/persistentVolumeClaimRetentionPolicy
+        - /spec/volumeClaimTemplates/0/status
 
   syncPolicy:
     automated:
