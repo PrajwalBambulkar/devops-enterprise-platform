@@ -1,0 +1,5 @@
+[allowlist]
+description = "Allow documented placeholder private-key examples in vendored Argo CD chart"
+paths = [
+  '''enterprise-infrastructure/charts/vendor/argo-cd/values\.yaml$'''
+]
