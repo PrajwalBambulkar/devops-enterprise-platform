@@ -225,3 +225,13 @@ services:
     lang: node
   frontend:
     lang: node
+
+platformProxy:
+  enabled: false
+  replicaCount: 1
+  image:
+    repository: nginx
+    tag: alpine
+  service:
+    type: ClusterIP
+    port: 80
